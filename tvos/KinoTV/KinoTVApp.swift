@@ -23,34 +23,55 @@ struct RootTabView: View {
     @Environment(LibraryStore.self) private var library
     let onPlayStream: (PlayableStream) -> Void
 
+    @State private var selectedTab = 0
+    @State private var browserURL: String?
+
     var body: some View {
-        TabView {
+        TabView(selection: $selectedTab) {
             HomeView(onPlayStream: onPlayStream)
+                .tag(0)
                 .tabItem {
                     Label("Home", systemImage: "house.fill")
                 }
 
             DiscoverView(onPlayStream: onPlayStream)
+                .tag(1)
                 .tabItem {
                     Label("Movies & TV", systemImage: "film.stack.fill")
                 }
 
             LiveTvView(onPlayStream: onPlayStream)
+                .tag(2)
                 .tabItem {
                     Label("Live TV", systemImage: "tv.fill")
                 }
 
-            SportsView(onPlayStream: onPlayStream)
+            SportsView(
+                onPlayStream: onPlayStream,
+                onOpenInBrowser: { urlString in
+                    browserURL = urlString
+                    selectedTab = 4
+                }
+            )
+                .tag(3)
                 .tabItem {
                     Label("Sports", systemImage: "sportscourt.fill")
                 }
 
+            BrowserView(initialURL: browserURL, onPlayStream: onPlayStream)
+                .tag(4)
+                .tabItem {
+                    Label("Browser", systemImage: "globe")
+                }
+
             SearchView(onPlayStream: onPlayStream)
+                .tag(5)
                 .tabItem {
                     Label("Search", systemImage: "magnifyingglass")
                 }
 
             SettingsView(onPlayStream: onPlayStream)
+                .tag(6)
                 .tabItem {
                     Label("My List", systemImage: "bookmark.fill")
                 }

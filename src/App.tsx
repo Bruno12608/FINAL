@@ -24,6 +24,7 @@ import { TheaterPlayer } from '@/src/components/TheaterPlayer';
 import { TitleDetailModal } from '@/src/components/TitleDetailModal';
 import { TopBar } from '@/src/components/TopBar';
 import { TrailerModal } from '@/src/components/TrailerModal';
+import { BrowserPreviewView } from '@/src/components/BrowserPreviewView';
 import { TvView } from '@/src/components/TvView';
 import {
   ALL_CATALOG_ITEMS,
@@ -59,7 +60,7 @@ export default function App() {
     if (hash === 'movies' || hash === 'shows' || hash === 'movies-tv') {
       return 'movies-tv';
     }
-    if (hash === 'sports' || hash === 'tv' || hash === 'mylist') {
+    if (hash === 'sports' || hash === 'tv' || hash === 'browser' || hash === 'mylist') {
       return hash;
     }
     return 'home';
@@ -686,6 +687,8 @@ export default function App() {
           />
         )}
 
+        {activeSection === 'browser' && <BrowserPreviewView />}
+
         {activeSection === 'mylist' && (
           <MyListView
             watchlist={watchlist}
@@ -892,7 +895,6 @@ export default function App() {
           item={activeBroadcast.item}
           customStream={activeBroadcast.customStream}
           allItems={directoryItems}
-          blockPopups={preferences.blockPlayerPopups}
           onSwitchItem={(item) => {
             recordDirectoryItem(item);
             setActiveBroadcast({ item, customStream: null });

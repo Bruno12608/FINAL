@@ -1,6 +1,6 @@
 export type MediaKind = 'movie' | 'tv' | 'anime';
 
-export type NavSection = 'home' | 'movies-tv' | 'sports' | 'tv' | 'mylist';
+export type NavSection = 'home' | 'movies-tv' | 'sports' | 'tv' | 'browser' | 'mylist';
 
 export type ProfileId = 'yves' | 'yves-jr' | 'bruno' | 'fleur' | 'kyra';
 

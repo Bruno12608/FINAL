@@ -696,27 +696,53 @@ export function TvGids({
                       className="w-1 h-8 rounded-full shrink-0 opacity-75"
                       style={{ backgroundColor: accent.dot }}
                     />
-                    <button
-                      type="button"
-                      onClick={() => onOpenChannel({ name: ch.name, url: ch.liveUrl, autoSelect: ch.autoSelect })}
-                      className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
-                    >
-                      <ChannelLogo
-                        logoUrl={resolvedLogo?.logoUrl}
-                        logoPlate={resolvedLogo?.logoPlate}
-                        name={ch.name}
-                        monogram={ch.monogram}
-                        size="xs"
-                      />
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <p className="text-xs sm:text-[13px] font-semibold text-[#F5F6F8] truncate group-hover:text-white">
-                          {ch.name}
-                        </p>
-                        <p className="text-[10px] text-[#7C8596] truncate">
-                          {currentProg ? currentProg.title : ch.network}
-                        </p>
-                      </div>
-                    </button>
+                    {hasDesktopBridge ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenChannel({ name: ch.name, url: ch.liveUrl, autoSelect: ch.autoSelect })}
+                        className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+                      >
+                        <ChannelLogo
+                          logoUrl={resolvedLogo?.logoUrl}
+                          logoPlate={resolvedLogo?.logoPlate}
+                          name={ch.name}
+                          monogram={ch.monogram}
+                          size="xs"
+                        />
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <p className="text-xs sm:text-[13px] font-semibold text-[#F5F6F8] truncate group-hover:text-white">
+                            {ch.name}
+                          </p>
+                          <p className="text-[10px] text-[#7C8596] truncate">
+                            {currentProg ? currentProg.title : ch.network}
+                          </p>
+                        </div>
+                      </button>
+                    ) : (
+                      <a
+                        href={ch.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => onOpenChannel({ name: ch.name, url: ch.liveUrl, autoSelect: ch.autoSelect })}
+                        className="flex items-center gap-2.5 min-w-0 flex-1 text-left"
+                      >
+                        <ChannelLogo
+                          logoUrl={resolvedLogo?.logoUrl}
+                          logoPlate={resolvedLogo?.logoPlate}
+                          name={ch.name}
+                          monogram={ch.monogram}
+                          size="xs"
+                        />
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <p className="text-xs sm:text-[13px] font-semibold text-[#F5F6F8] truncate group-hover:text-white">
+                            {ch.name}
+                          </p>
+                          <p className="text-[10px] text-[#7C8596] truncate">
+                            {currentProg ? currentProg.title : ch.network}
+                          </p>
+                        </div>
+                      </a>
+                    )}
                     <button
                       type="button"
                       onClick={() => toggleFavoriteChannel(ch.id)}
@@ -1050,29 +1076,53 @@ export function TvGids({
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onOpenChannel({
-                        name: channel.name,
-                        url: channel.liveUrl,
-                        autoSelect: channel.autoSelect,
-                      });
-                      setSelectedProgram(null);
-                    }}
-                    className="kino-btn-accent inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold cursor-pointer"
-                  >
-                    {isPast ? (
-                      <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                    ) : hasDesktopBridge ? (
-                      <Play className="w-4 h-4 fill-current" aria-hidden="true" />
-                    ) : (
-                      <Monitor className="w-4 h-4" aria-hidden="true" />
-                    )}
-                    <span>
-                      {isLive ? `Watch ${channel.name} Live` : isPast ? `Open ${channel.name} Catch-Up` : `Open ${channel.name}`}
-                    </span>
-                  </button>
+                  {hasDesktopBridge ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenChannel({
+                          name: channel.name,
+                          url: channel.liveUrl,
+                          autoSelect: channel.autoSelect,
+                        });
+                        setSelectedProgram(null);
+                      }}
+                      className="kino-btn-accent inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold cursor-pointer"
+                    >
+                      {isPast ? (
+                        <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                      )}
+                      <span>
+                        {isLive ? `Watch ${channel.name} Live` : isPast ? `Open ${channel.name} Catch-Up` : `Open ${channel.name}`}
+                      </span>
+                    </button>
+                  ) : (
+                    <a
+                      href={channel.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => {
+                        onOpenChannel({
+                          name: channel.name,
+                          url: channel.liveUrl,
+                          autoSelect: channel.autoSelect,
+                        });
+                        setSelectedProgram(null);
+                      }}
+                      className="kino-btn-accent inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold"
+                    >
+                      {isPast ? (
+                        <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                      )}
+                      <span>
+                        {isLive ? `Watch ${channel.name} Live` : isPast ? `Open ${channel.name} Catch-Up` : `Open ${channel.name}`}
+                      </span>
+                    </a>
+                  )}
 
                   {!isPast && !isLive && (() => {
                     const existingReminder = reminders.find((r) => r.id === program.id);

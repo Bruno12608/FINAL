@@ -123,35 +123,46 @@ export function TvView({
         ? { logoUrl: service.logoUrl, logoPlate: service.logoPlate }
         : resolveTvLogo(service.name ?? '', service.id);
 
+    if (service.name) {
+      onRecordTvWatch?.({
+        key: `desktop:${service.id ?? service.url}`,
+        name: service.name,
+        subtitle: `${service.network ?? 'Live TV'} · ${desktopBridge ? 'Desktop' : 'Official Web'}`,
+        sourceType: 'desktop',
+        serviceUrl: service.url,
+        autoSelect: service.autoSelect,
+        autoPlay: service.autoPlay,
+        monogram: service.monogram ?? service.name.slice(0, 2).toUpperCase(),
+        logoUrl: resolved?.logoUrl,
+        logoPlate: resolved?.logoPlate,
+        tone: service.tone ?? ['#1E2232', '#090B12'],
+      });
+    }
+
     if (desktopBridge) {
-      if (service.name) {
-        onRecordTvWatch?.({
-          key: `desktop:${service.id ?? service.url}`,
-          name: service.name,
-          subtitle: `${service.network ?? 'Live TV'} · Desktop`,
-          sourceType: 'desktop',
-          serviceUrl: service.url,
-          autoSelect: service.autoSelect,
-          autoPlay: service.autoPlay,
-          monogram: service.monogram ?? service.name.slice(0, 2).toUpperCase(),
-          logoUrl: resolved?.logoUrl,
-          logoPlate: resolved?.logoPlate,
-          tone: service.tone ?? ['#1E2232', '#090B12'],
-        });
-      }
       await desktopBridge.openTvView(service.url, {
         theater: true,
         autoSelect: service.autoSelect,
         autoPlay: service.autoPlay,
       });
-      return;
     }
-    setShowDesktopGuide(true);
   };
+
+  const desktopLaunchCmd = useMemo(() => {
+    try {
+      const origin = window.location.origin;
+      if (origin && /^https?:\/\//.test(origin) && !origin.includes('localhost')) {
+        return `KINO_APP_URL="${origin}" npm run desktop`;
+      }
+    } catch {
+      // Fall through to default local command
+    }
+    return 'npm install -D electron && npm run desktop';
+  }, []);
 
   const handleCopyDesktopCmd = async () => {
     try {
-      await navigator.clipboard.writeText('npm install -D electron && npm run desktop');
+      await navigator.clipboard.writeText(desktopLaunchCmd);
       setCopiedCmd(true);
       window.setTimeout(() => setCopiedCmd(false), 1800);
     } catch {
@@ -1066,8 +1077,8 @@ export function TvView({
                 Standard web browsers block <span className="font-mono text-[#F5F6F8]">vtmgo.be</span>, <span className="font-mono text-[#F5F6F8]">vrt.be</span>, and <span className="font-mono text-[#F5F6F8]">play.tv</span> inside iframes. Run Kino&apos;s built-in Electron desktop wrapper on your computer to open them inside Kino with persistent login sessions (full steps in <span className="font-mono text-[#F5F6F8]">electron/README.md</span>):
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <code className="px-3.5 py-2 rounded-lg bg-[#06070A] border border-white/10 font-mono text-xs text-[#F5F6F8]">
-                  npm install -D electron &amp;&amp; npm run desktop
+                <code className="px-3.5 py-2 rounded-lg bg-[#06070A] border border-white/10 font-mono text-xs text-[#F5F6F8] break-all">
+                  {desktopLaunchCmd}
                 </code>
                 <button
                   type="button"
@@ -1093,17 +1104,28 @@ export function TvView({
                   }}
                   className="kino-tile group relative aspect-[16/10] rounded-2xl overflow-hidden flex flex-col justify-between p-4 md:p-5 text-left hover:-translate-y-0.5"
                 >
-                  <button
-                    type="button"
-                    onClick={() => handleOpenDesktopService(svc)}
-                    aria-label={`Open ${svc.name}`}
-                    className="absolute inset-0 z-0 cursor-pointer"
-                  />
+                  {desktopBridge ? (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenDesktopService(svc)}
+                      aria-label={`Open ${svc.name}`}
+                      className="absolute inset-0 z-0 cursor-pointer"
+                    />
+                  ) : (
+                    <a
+                      href={svc.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => handleOpenDesktopService(svc)}
+                      aria-label={`Watch ${svc.name} live`}
+                      className="absolute inset-0 z-0"
+                    />
+                  )}
 
                   <div className="relative z-10 w-full flex items-center justify-between gap-2 text-[11px] font-mono pointer-events-none">
                     <span className="text-[#D1D6E0]">{svc.network}</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-white/50">{desktopBridge ? 'In Kino' : 'Desktop App'}</span>
+                      <span className="text-white/60">{desktopBridge ? 'In Kino' : 'Watch Live'}</span>
                       <button
                         type="button"
                         onClick={(e) => {
@@ -1147,11 +1169,7 @@ export function TvView({
                       <p className="text-xs text-white/60 truncate">{svc.subtitle}</p>
                     </div>
                     <span className="kino-btn-primary w-9 h-9 rounded-full flex items-center justify-center shrink-0 opacity-95 group-hover:opacity-100 group-hover:scale-105 transition-all">
-                      {desktopBridge ? (
-                        <Play className="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true" />
-                      ) : (
-                        <Monitor className="w-3.5 h-3.5" aria-hidden="true" />
-                      )}
+                      <Play className="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true" />
                     </span>
                   </div>
                 </div>

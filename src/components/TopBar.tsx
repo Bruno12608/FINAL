@@ -20,6 +20,7 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string }> = [
   { id: 'movies-tv', label: 'Movies & TV Shows' },
   { id: 'sports', label: 'Sports' },
   { id: 'tv', label: 'TV' },
+  { id: 'browser', label: 'Browser' },
   { id: 'mylist', label: 'My List' },
 ];
 

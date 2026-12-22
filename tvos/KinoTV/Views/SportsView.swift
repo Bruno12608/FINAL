@@ -3,6 +3,7 @@ import SwiftUI
 struct SportsView: View {
     @Environment(LibraryStore.self) private var library
     let onPlayStream: (PlayableStream) -> Void
+    var onOpenInBrowser: ((String) -> Void)? = nil
 
     @State private var fixtures: [SportsFixture] = []
     @State private var directoryItems: [SportsDirectoryItem] = []
@@ -152,7 +153,7 @@ struct SportsView: View {
                                 .foregroundStyle(KinoTheme.textPrimary)
                                 .padding(.horizontal, 60)
 
-                            Text("Events below use web-only embeds upstream, which Apple TV cannot load—add a direct .m3u8 feed above for native zero-ad playback.")
+                            Text("Select any event to open it in KinoTV's built-in Browser (no iframe sandbox) or add a direct .m3u8 feed above for native AVPlayer playback.")
                                 .font(.caption)
                                 .foregroundStyle(KinoTheme.textMuted)
                                 .padding(.horizontal, 60)
@@ -298,6 +299,9 @@ struct SportsView: View {
                 isLive: item.isLive
                ) {
                 onPlayStream(stream)
+            } else if let embedURL = item.sources.first?.embedUrl,
+                      let onOpenInBrowser {
+                onOpenInBrowser(embedURL)
             } else {
                 newName = item.title
                 showAddStream = true
@@ -336,9 +340,10 @@ struct SportsView: View {
                         .foregroundStyle(KinoTheme.textSecondary)
                         .lineLimit(1)
                     Spacer()
-                    Text(playable ? "Play Native" : "Add .m3u8")
+                    let hasEmbed = !playable && item.sources.first?.embedUrl != nil && onOpenInBrowser != nil
+                    Text(playable ? "Play Native" : (hasEmbed ? "Open in Browser" : "Add .m3u8"))
                         .font(.caption2.bold())
-                        .foregroundStyle(playable ? KinoTheme.live : KinoTheme.textMuted)
+                        .foregroundStyle(playable ? KinoTheme.live : (hasEmbed ? Color(hex: "#FFD400") : KinoTheme.textMuted))
                 }
             }
             .padding(22)

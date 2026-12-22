@@ -27,6 +27,8 @@ const ALLOWED_EMBED_HOSTS = new Set([
   'www.hln.be',
   'hln.be',
   'offside.st',
+  'streamer.st',
+  'strmfree.st',
   'www.freef1.online',
   'freef1.online',
   'tim-streams.com',
@@ -47,7 +49,10 @@ function isAllowedHost(rawUrl) {
       host.endsWith('.npo.nl') ||
       host.endsWith('.dpgmedia.be') ||
       host.endsWith('.dpgmedia.nl') ||
-      host.endsWith('.hln.be')
+      host.endsWith('.hln.be') ||
+      host.endsWith('.streamer.st') ||
+      host.endsWith('.strmfree.st') ||
+      host.endsWith('.offside.st')
     );
   } catch {
     return false;

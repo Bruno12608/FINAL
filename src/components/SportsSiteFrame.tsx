@@ -1,5 +1,6 @@
-import { ExternalLink, Globe, Maximize2, RotateCw, X } from 'lucide-react';
+import { ExternalLink, Globe, Maximize2, RotateCw, Shield, ShieldOff, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { getKinoDesktop } from '@/src/lib/desktop';
 
 const SPORTS_SITE_URL = 'https://tim-streams.com/';
 
@@ -12,7 +13,10 @@ function detectNestedFrame(): boolean {
 }
 
 export function SportsSiteFrame() {
+  const desktopBridge = getKinoDesktop();
   const [reloadKey, setReloadKey] = useState(0);
+  const [blockPopups, setBlockPopups] = useState(false);
+  const useSandbox = Boolean(blockPopups && !desktopBridge);
   const [isNestedFrame] = useState<boolean>(() => detectNestedFrame());
   const [noticeDismissed, setNoticeDismissed] = useState(false);
 
@@ -39,6 +43,38 @@ export function SportsSiteFrame() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setBlockPopups((v) => !v)}
+            disabled={Boolean(desktopBridge)}
+            aria-pressed={blockPopups || Boolean(desktopBridge)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap ${
+              desktopBridge ? 'cursor-default' : 'cursor-pointer hover:bg-white/[0.12]'
+            } ${
+              blockPopups || desktopBridge
+                ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'
+                : 'bg-white/[0.06] border-white/[0.1] text-[#A1A8B6]'
+            }`}
+            title={
+              desktopBridge
+                ? 'Popups & redirects blocked natively by Kino Desktop'
+                : 'Toggle iframe sandbox (turn off if the sports site refuses to play)'
+            }
+          >
+            {blockPopups || desktopBridge ? (
+              <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <ShieldOff className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">
+              {desktopBridge
+                ? 'Native shield'
+                : blockPopups
+                  ? 'Strict sandbox'
+                  : 'No sandbox'}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => setReloadKey((k) => k + 1)}
@@ -104,13 +140,17 @@ export function SportsSiteFrame() {
       {/* Full-bleed sports site — sandbox blocks all popups, ad tabs, and top-level redirects */}
       <div className="flex-1 min-h-0 w-full bg-[#07080B]">
         <iframe
-          key={reloadKey}
+          key={`${reloadKey}-${useSandbox ? 'shield' : 'open'}`}
           src={SPORTS_SITE_URL}
           title="Live Sports"
           allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
-          sandbox="allow-scripts allow-same-origin allow-presentation"
+          sandbox={
+            useSandbox
+              ? 'allow-scripts allow-same-origin allow-presentation'
+              : undefined
+          }
           className="w-full h-full border-0 bg-[#07080B]"
         />
       </div>

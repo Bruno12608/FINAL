@@ -15,6 +15,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { HlsStreamPlayer } from '@/src/components/HlsStreamPlayer';
 import { formatMatchTime } from '@/src/data/sports';
+import { getKinoDesktop } from '@/src/lib/desktop';
 import { isValidStreamUrl } from '@/src/lib/m3u';
 import type { CustomStream, SportsDirectoryItem } from '@/src/types/media';
 
@@ -22,7 +23,6 @@ interface SportsDirectoryPlayerProps {
   item: SportsDirectoryItem | null;
   customStream: CustomStream | null;
   allItems: SportsDirectoryItem[];
-  blockPopups?: boolean;
   onSwitchItem: (item: SportsDirectoryItem) => void;
   onPlayDirectStream: (stream: CustomStream) => void;
   onClose: () => void;
@@ -56,11 +56,13 @@ export function SportsDirectoryPlayer({
   item,
   customStream,
   allItems,
-  blockPopups = true,
   onSwitchItem,
   onPlayDirectStream,
   onClose,
 }: SportsDirectoryPlayerProps) {
+  const desktopBridge = getKinoDesktop();
+  const [strictSandbox, setStrictSandbox] = useState(false);
+  const useSandbox = Boolean(strictSandbox && !desktopBridge);
   const [sourceIndex, setSourceIndex] = useState(0);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [muted, setMuted] = useState(false);
@@ -243,24 +245,63 @@ export function SportsDirectoryPlayer({
               </button>
             )}
 
+            {!customStream && desktopBridge && embedUrl && (
+              <button
+                type="button"
+                onClick={() => void desktopBridge.openTvView(embedUrl, { theater: false })}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 bg-white/[0.1] hover:bg-white/[0.18] text-[#F5F6F8] transition-colors cursor-pointer"
+                title="Open directly inside Kino Desktop's built-in stealth browser"
+              >
+                <Tv className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Built-in browser</span>
+              </button>
+            )}
+
             {!customStream && (
-              <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 border ${
-                  blockPopups
+              <button
+                type="button"
+                onClick={() => setStrictSandbox((v) => !v)}
+                disabled={Boolean(desktopBridge)}
+                aria-pressed={strictSandbox || Boolean(desktopBridge)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 border transition-colors ${
+                  desktopBridge ? 'cursor-default' : 'cursor-pointer hover:bg-white/[0.12]'
+                } ${
+                  strictSandbox || desktopBridge
                     ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'
                     : 'bg-white/[0.06] border-white/[0.1] text-[#A1A8B6]'
                 }`}
-                title="Blocks popup windows, ad tabs, and top-page redirects from the stream player"
+                title={
+                  desktopBridge
+                    ? 'Popups & redirects blocked natively by Kino Desktop (no sandbox detection)'
+                    : 'Optional iframe sandbox (may trigger sandbox detection on sports players)'
+                }
               >
-                {blockPopups ? (
+                {strictSandbox || desktopBridge ? (
                   <Shield className="w-3.5 h-3.5" aria-hidden="true" />
                 ) : (
                   <ShieldOff className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
                 <span className="hidden sm:inline">
-                  {blockPopups ? 'Redirects blocked' : 'Shield off'}
+                  {desktopBridge
+                    ? 'Native shield'
+                    : strictSandbox
+                      ? 'Strict sandbox'
+                      : 'No sandbox'}
                 </span>
-              </span>
+              </button>
+            )}
+
+            {!customStream && (embedUrl || item?.pageUrl) && (
+              <a
+                href={embedUrl || item?.pageUrl || '#'}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Open stream directly (outside iframe)"
+                aria-label="Open stream directly"
+                className="w-9 h-9 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-[#F5F6F8] transition-colors"
+              >
+                <ExternalLink className="w-4 h-4" aria-hidden="true" />
+              </a>
             )}
 
             <a
@@ -375,14 +416,14 @@ export function SportsDirectoryPlayer({
         ) : embedUrl ? (
           <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-[#0B0C10] border border-white/[0.08]">
             <iframe
-              key={`${embedUrl}-${reloadNonce}-${blockPopups ? 'shield' : 'open'}`}
+              key={`${embedUrl}-${reloadNonce}-${useSandbox ? 'shield' : 'open'}`}
               src={embedUrl}
               title={`${item?.title ?? 'Live sports'} — ${activeSource?.label ?? 'Main'}`}
               allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
               allowFullScreen
               referrerPolicy="strict-origin-when-cross-origin"
               sandbox={
-                blockPopups
+                useSandbox
                   ? 'allow-scripts allow-same-origin allow-presentation'
                   : undefined
               }
@@ -407,7 +448,13 @@ export function SportsDirectoryPlayer({
             {customStream
               ? 'Playing natively inside Kino with adaptive HLS playback (zero iframes).'
               : activeSource
-                ? `${item?.providerLabel} · ${activeSource.label}${blockPopups ? ' · Popups & redirects blocked' : ''}`
+                ? `${item?.providerLabel} · ${activeSource.label}${
+                    desktopBridge
+                      ? ' · Native Desktop blocker active'
+                      : useSandbox
+                        ? ' · Strict sandbox enabled (toggle off if blocked)'
+                        : ' · No inner sandbox (use Electron Desktop for popup-free viewing)'
+                  }`
                 : 'Kino Broadcast Directory'}
           </span>
           {item?.pageUrl && !customStream && (

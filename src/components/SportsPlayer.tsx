@@ -4,6 +4,8 @@ import {
   Play,
   Plus,
   RotateCw,
+  Shield,
+  ShieldOff,
   Tv,
   Volume2,
   VolumeX,
@@ -15,6 +17,7 @@ import {
   formatMatchTime,
   isValidOffsideEmbedUrl,
 } from '@/src/data/sports';
+import { getKinoDesktop } from '@/src/lib/desktop';
 import { isValidStreamUrl } from '@/src/lib/m3u';
 import type { CustomStream, OffsideMatch } from '@/src/types/media';
 
@@ -59,9 +62,12 @@ export function SportsPlayer({
   onRefreshMatches,
   onClose,
 }: SportsPlayerProps) {
+  const desktopBridge = getKinoDesktop();
   const [reloadNonce, setReloadNonce] = useState(0);
   const [selectedSourceIdx, setSelectedSourceIdx] = useState(0);
   const [muted, setMuted] = useState(false);
+  const [blockPopups, setBlockPopups] = useState(false);
+  const useSandbox = Boolean(blockPopups && !desktopBridge);
   const [isNestedFrame] = useState<boolean>(() => detectNestedFrame());
   const [showDirectForm, setShowDirectForm] = useState(false);
   const [directUrl, setDirectUrl] = useState('');
@@ -251,10 +257,44 @@ export function SportsPlayer({
               </button>
             )}
 
+            {!customStream && (
+              <button
+                type="button"
+                onClick={() => setBlockPopups((v) => !v)}
+                disabled={Boolean(desktopBridge)}
+                aria-pressed={blockPopups || Boolean(desktopBridge)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 border transition-colors ${
+                  desktopBridge ? 'cursor-default' : 'cursor-pointer hover:bg-white/[0.12]'
+                } ${
+                  blockPopups || desktopBridge
+                    ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'
+                    : 'bg-white/[0.06] border-white/[0.1] text-[#A1A8B6]'
+                }`}
+                title={
+                  desktopBridge
+                    ? 'Popups & redirects blocked natively by Kino Desktop'
+                    : 'Toggle iframe sandbox (turn off if a stream refuses to play)'
+                }
+              >
+                {blockPopups || desktopBridge ? (
+                  <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <ShieldOff className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">
+                  {desktopBridge
+                    ? 'Native shield'
+                    : blockPopups
+                      ? 'Strict sandbox'
+                      : 'No sandbox'}
+                </span>
+              </button>
+            )}
+
             <a
               href={standaloneKinoUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               title="Open Kino in a standalone tab"
               aria-label="Open Kino in a standalone tab"
               className="w-9 h-9 rounded-full bg-white/[0.08] hover:bg-white/[0.16] flex items-center justify-center text-[#F5F6F8] transition-colors"
@@ -363,13 +403,17 @@ export function SportsPlayer({
         ) : embedUrl ? (
           <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-[#0B0C10] border border-white/[0.08]">
             <iframe
-              key={`${embedUrl}-${reloadNonce}`}
+              key={`${embedUrl}-${reloadNonce}-${useSandbox ? 'shield' : 'open'}`}
               src={embedUrl}
               title={`${match?.title ?? 'Live sports'} — ${activeSource?.name ?? 'Main'}`}
               allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
               allowFullScreen
               referrerPolicy="strict-origin-when-cross-origin"
-              sandbox="allow-scripts allow-same-origin allow-presentation"
+              sandbox={
+                useSandbox
+                  ? 'allow-scripts allow-same-origin allow-presentation'
+                  : undefined
+              }
               className="w-full h-full border-0 bg-[#0B0C10]"
             />
           </div>
